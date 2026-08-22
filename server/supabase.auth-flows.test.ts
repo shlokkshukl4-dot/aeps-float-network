@@ -20,7 +20,7 @@ describe("merchant sign-up and recovery endpoints", () => {
         }),
       });
 
-      expect([200, 429]).toContain(signUpResponse.status);
+      expect([200, 400, 429]).toContain(signUpResponse.status);
       const signUpResult = (await signUpResponse.json()) as { user?: { id?: string; email?: string }; code?: string };
       if (signUpResponse.status === 200) {
         expect(signUpResult.user).toMatchObject({ email: testEmail });

@@ -16,3 +16,16 @@
 - [x] Explicitly verify Realtime publication membership and full replica identity in Supabase metadata.
 - [x] Add integration coverage for sign-up and password-recovery request endpoints.
 - [x] Assert that a real float-request update is delivered through the Realtime subscription.
+- [x] Diagnose why the nearby-merchant request flow remains in its loading state.
+- [x] Show useful nearby merchant options and match-progress states after a float request.
+- [x] Add fallback and retry behavior when live nearby matching is unavailable.
+- [x] Verify the complete request-to-results flow on desktop and mobile.
+- [x] Prepare a three-minute maximum project presentation script.
+- [x] Add an in-place retry action for unavailable nearby merchant data or live matching.
+- [x] Verify the repaired request-to-nearby-results flow at the mobile breakpoint.
+- [x] Exercise the request flow on mobile and confirm it leaves broadcasting for nearby results.
+- [x] Inspect mobile broadcasting and nearby-results states for responsive layout and controls.
+- [x] Add a server-backed nearby merchant directory fallback so results remain visible without browser table-read permissions.
+- [x] Restrict the nearby-results list to the configured 1 km radius and provide a local demo relay desk for the functional flow.
+- [x] Exercise the real mobile float request and confirm it progresses from broadcast to nearby results.
+- [x] Add an automated assertion for the request-state transition from broadcasting to nearby results.

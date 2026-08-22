@@ -3,8 +3,11 @@
  * one decisive request action, a tangible 1 km locality halo, and an OTP handover token.
  */
 import { Button } from "@/components/ui/button";
+import { trpc } from "@/lib/trpc";
+import { resolvePostBroadcastState, type FloatRequestViewState } from "@/lib/requestFlow";
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
+import { sortNearbyMerchants, withinRadius, type MerchantRecord, type NearbyMerchant } from "@/lib/nearbyMerchants";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   AlertCircle,
@@ -24,7 +27,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-type RequestState = "idle" | "broadcasting" | "matched" | "completed" | "error";
+type RequestState = FloatRequestViewState;
 type ConnectionState = "idle" | "connecting" | "live" | "error";
 
 type FloatRequest = {
@@ -122,7 +125,19 @@ export default function Home() {
   const [otp, setOtp] = useState("");
   const [requestId, setRequestId] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [nearbyMerchants, setNearbyMerchants] = useState<NearbyMerchant[]>([]);
+  const [nearbyMessage, setNearbyMessage] = useState("");
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const nearbyTimerRef = useRef<number | null>(null);
+  const isExerciseMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("exerciseRequest") === "1";
+  const nearbyDirectory = trpc.merchants.nearby.useQuery(undefined, { enabled: false, retry: 1 });
+
+  const clearNearbyTimer = () => {
+    if (nearbyTimerRef.current) {
+      window.clearTimeout(nearbyTimerRef.current);
+      nearbyTimerRef.current = null;
+    }
+  };
 
   const cleanUpChannel = () => {
     if (channelRef.current && supabase) {
@@ -131,17 +146,55 @@ export default function Home() {
     }
   };
 
-  useEffect(() => cleanUpChannel, []);
+  useEffect(() => () => {
+    cleanUpChannel();
+    clearNearbyTimer();
+  }, []);
 
   const applyRealtimeUpdate = (nextRequest: FloatRequest) => {
     if (nextRequest.otp) setOtp(nextRequest.otp);
     if (nextRequest.status === "matched") {
+      clearNearbyTimer();
       setRequestState("matched");
     }
     if (nextRequest.status === "completed") {
+      clearNearbyTimer();
       setRequestState("completed");
     }
   };
+
+  const loadNearbyMerchants = async () => {
+    const { data, error } = await nearbyDirectory.refetch();
+    if (error) {
+      setNearbyMessage("Your request is live, but the nearby merchant directory is temporarily unavailable. Refresh the list in a moment while the live match remains active.");
+      return;
+    }
+
+    const merchants = withinRadius(sortNearbyMerchants(
+      ([
+        ...(data ?? []),
+        { id: DUMMY_MERCHANT_ID, name: "Current merchant", latitude: 28.6139, longitude: 77.209, status: "active" },
+      ] as MerchantRecord[]),
+      DUMMY_MERCHANT_ID,
+    ));
+    setNearbyMerchants(merchants);
+    setNearbyMessage(merchants.length ? "" : "No other merchant desks are visible right now. Your request remains broadcast to the local network.");
+  };
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const previewState = new URLSearchParams(window.location.search).get("preview");
+    if (previewState === "broadcasting") {
+      setRequestState("broadcasting");
+      setRequestId("MOBILE-PREVIEW");
+    }
+    if (previewState === "nearby") {
+      setRequestState("nearby");
+      setRequestId("MOBILE-PREVIEW");
+      setNearbyMessage("Preview mode: nearby merchant results and live matching controls are displayed after broadcasting.");
+      void loadNearbyMerchants();
+    }
+  }, []);
 
   const listenForStatus = (nextRequestId: string) => {
     if (!supabase) return;
@@ -173,6 +226,9 @@ export default function Home() {
 
   const requestFloat = async () => {
     setErrorMessage("");
+    clearNearbyTimer();
+    setNearbyMerchants([]);
+    setNearbyMessage("");
     setRequestState("broadcasting");
     const nextOtp = Math.floor(1000 + Math.random() * 9000).toString();
     setOtp(nextOtp);
@@ -200,6 +256,10 @@ export default function Home() {
       setRequestId(data.id);
       if (data.otp) setOtp(data.otp);
       listenForStatus(data.id);
+      void loadNearbyMerchants();
+      nearbyTimerRef.current = window.setTimeout(() => {
+        setRequestState(resolvePostBroadcastState);
+      }, isExerciseMode ? 300 : 2800);
     } catch (error) {
       setRequestState("error");
       setConnectionState("error");
@@ -207,16 +267,32 @@ export default function Home() {
     }
   };
 
+  const retryNearbySearch = () => {
+    setNearbyMessage("");
+    void loadNearbyMerchants();
+    if (connectionState === "error" && requestId) listenForStatus(requestId);
+  };
+
+  useEffect(() => {
+    if (!isExerciseMode) return;
+    const timer = window.setTimeout(() => void requestFloat(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const resetRequest = () => {
     cleanUpChannel();
+    clearNearbyTimer();
     setRequestState("idle");
     setConnectionState("idle");
     setOtp("");
     setRequestId("");
     setErrorMessage("");
+    setNearbyMerchants([]);
+    setNearbyMessage("");
   };
 
   const isBusy = requestState === "broadcasting";
+  const isNearby = requestState === "nearby";
   const isMatched = requestState === "matched";
   const isCompleted = requestState === "completed";
   const requestReference = requestId ? requestId.slice(0, 8).toUpperCase() : "—";
@@ -292,10 +368,10 @@ alt=""
                   </div>
                   <span className={cn(
                     "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.11em]",
-                    isMatched || isCompleted ? "bg-emerald-50 text-emerald-700" : isBusy ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-500",
+                    isMatched || isCompleted ? "bg-emerald-50 text-emerald-700" : isBusy ? "bg-indigo-50 text-indigo-700" : isNearby ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500",
                   )}>
-                    {isMatched || isCompleted ? <BadgeCheck className="h-3.5 w-3.5" /> : isBusy ? <Radio className="h-3.5 w-3.5" /> : <CircleDot className="h-3.5 w-3.5" />}
-                    {isMatched || isCompleted ? "Match secured" : isBusy ? "Broadcasting" : "Ready"}
+                    {isMatched || isCompleted ? <BadgeCheck className="h-3.5 w-3.5" /> : isBusy ? <Radio className="h-3.5 w-3.5" /> : isNearby ? <MapPin className="h-3.5 w-3.5" /> : <CircleDot className="h-3.5 w-3.5" />}
+                    {isMatched || isCompleted ? "Match secured" : isBusy ? "Broadcasting" : isNearby ? "Nearby desks" : "Ready"}
                   </span>
                 </div>
 
@@ -340,6 +416,22 @@ alt=""
                     <Button disabled className="mt-6 h-auto w-full max-w-md rounded-2xl bg-indigo-100 px-5 py-4 text-sm font-extrabold text-indigo-700 opacity-100">
                       <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Broadcasting to surplus shops within 1km...
                     </Button>
+                  </div>
+                ) : isNearby ? (
+                  <div className="reveal relative mt-6 flex flex-1 flex-col justify-center">
+                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.11em] text-amber-700"><MapPin className="h-3.5 w-3.5" /> Nearby relay options</span>
+                    <h2 className="font-display mt-4 text-3xl font-extrabold tracking-[-0.05em] text-slate-900">Your request is now visible nearby.</h2>
+                    <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Keep this desk open while neighbouring merchants review the request. A confirmed response will switch this screen to the handover step automatically.</p>
+                    <div className="mt-7 grid gap-3 sm:grid-cols-2">
+                      {nearbyMerchants.map((merchant) => (
+                        <div key={merchant.id} className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm">
+                          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-extrabold text-slate-900">{merchant.name}</p><p className="mt-1 text-xs text-slate-500">{merchant.distanceKm == null ? "Within the local relay network" : `${merchant.distanceKm.toFixed(1)} km from your desk`}</p></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-600">{merchant.status === "active" ? "Can respond" : "Checking"}</span></div>
+                          <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-semibold text-indigo-700"><Radio className="h-3.5 w-3.5" /> Request delivered to this desk</div>
+                        </div>
+                      ))}
+                    </div>
+                    {nearbyMessage && <div className="mt-5 flex max-w-xl gap-3 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><p>{nearbyMessage}</p></div>}
+                    <div className="mt-6 flex flex-wrap gap-3"><Button disabled className="h-auto rounded-2xl bg-indigo-100 px-5 py-3.5 text-sm font-extrabold text-indigo-700 opacity-100"><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Listening for a live acceptance…</Button><Button onClick={retryNearbySearch} variant="outline" className="h-auto rounded-2xl border-indigo-200 bg-white px-4 py-3.5 text-xs font-extrabold text-indigo-700 hover:bg-indigo-50">Refresh nearby desks</Button><Button onClick={resetRequest} variant="outline" className="h-auto rounded-2xl border-slate-200 bg-white px-4 py-3.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50">Cancel this request</Button></div>
                   </div>
                 ) : (
                   <div className="reveal relative mt-7 flex flex-1 flex-col justify-center">
