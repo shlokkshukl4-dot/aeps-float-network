@@ -32,7 +32,7 @@ type FloatRequest = {
   merchant_id: string;
   amount: number;
   status: "pending" | "matched" | "completed";
-  otp: string;
+  otp?: string;
   created_at: string;
 };
 
@@ -134,7 +134,7 @@ export default function Home() {
   useEffect(() => cleanUpChannel, []);
 
   const applyRealtimeUpdate = (nextRequest: FloatRequest) => {
-    setOtp(nextRequest.otp);
+    if (nextRequest.otp) setOtp(nextRequest.otp);
     if (nextRequest.status === "matched") {
       setRequestState("matched");
     }
@@ -191,7 +191,6 @@ export default function Home() {
           merchant_id: DUMMY_MERCHANT_ID,
           amount: FLOAT_AMOUNT,
           status: "pending",
-          otp: nextOtp,
         })
         .select()
         .single<FloatRequest>();
@@ -199,7 +198,7 @@ export default function Home() {
       if (error) throw error;
 
       setRequestId(data.id);
-      setOtp(data.otp);
+      if (data.otp) setOtp(data.otp);
       listenForStatus(data.id);
     } catch (error) {
       setRequestState("error");

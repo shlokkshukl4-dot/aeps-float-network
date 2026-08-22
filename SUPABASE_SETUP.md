@@ -14,9 +14,11 @@ For local development, add the following values to a project-root `.env` file. I
 
 > The anon key is a browser-facing key. **Keep your service-role key out of this frontend.** Protect data with Row Level Security policies before deploying beyond a controlled prototype.
 
-## 2. Enable merchant sign-in
+## 2. Enable merchant sign-in and account recovery
 
-In Supabase, enable the **Email** provider under Authentication → Providers, then create a test merchant user in Authentication → Users. The login page uses `signInWithPassword` and sends a successful session to `/dashboard`. For a controlled demo, complete the email confirmation for the user or configure confirmation handling to match your preferred test workflow.
+In Supabase, enable the **Email** provider under Authentication → Providers. The app now provides `/signup` for merchant enrolment, `/forgot-password` for recovery-link requests, and `/reset-password` for choosing a new password.
+
+Under Authentication → URL Configuration, add the appropriate application URLs to the redirect allow-list. The final redirect path must be `/dashboard` for email confirmation and `/reset-password` for password recovery. Add both your development origin and your published application origin before asking real merchants to use these flows.
 
 ## 3. Confirm the test merchant exists
 
@@ -24,9 +26,9 @@ The value selected for `VITE_DEMO_MERCHANT_ID` must reference a row in `public.m
 
 ## 4. Enable Realtime for request updates
 
-In the Supabase dashboard, open **Database → Replication**, then add `public.float_requests` to the `supabase_realtime` publication. This is required for the card to react immediately when you change a row’s `status` to `matched`.
+`public.float_requests` has been added to the `supabase_realtime` publication for this prototype. The dashboard can now react immediately when a request row changes to `matched` or `completed`.
 
-For filterable update payloads in a prototype, set the table’s replica identity to full:
+The table now uses full replica identity so that update payloads contain the values needed by the client-side state machine:
 
 ```sql
 alter table public.float_requests replica identity full;
@@ -38,7 +40,7 @@ Your policies must permit the anonymous browser client to insert and read the te
 
 ## 6. Demonstrate the golden path
 
-Start the development server after `.env` is configured. Click **Request ₹10,000 Float**. The app inserts a `pending` row and subscribes to updates for that exact request ID. In the Table Editor, change the new row’s `status` to `matched`. The dashboard should immediately turn emerald and reveal the generated four-digit `otp`.
+Sign in with the temporary demo merchant created for this project, then click **Request ₹10,000 Float**. The app inserts a `pending` row and subscribes to updates for that exact request ID. In the Table Editor, change the new row’s `status` to `matched`. The dashboard should immediately turn emerald and reveal the generated four-digit `otp`.
 
 To mark the example handover as complete, set the same row’s `status` to `completed`.
 

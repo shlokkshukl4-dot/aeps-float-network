@@ -7,7 +7,7 @@ import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 import { AlertCircle, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, MapPin, ShieldCheck } from "lucide-react";
 import { FormEvent, useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 
 const assets = {
   logo: "/manus-storage/aeps-relay-logo_b539d72f.png",
@@ -87,11 +87,12 @@ export default function Login() {
                 <span className="relative mt-2 block"><LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={password} onChange={(event) => setPassword(event.target.value)} type={showPassword ? "text" : "password"} autoComplete="current-password" required placeholder="Enter your password" className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-12 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-50" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span>
               </label>
 
+              <div className="flex items-center justify-between text-xs"><span className="font-semibold text-slate-400">New to the local network?</span><Link href="/signup" className="font-extrabold text-indigo-700 hover:text-indigo-800 hover:underline">Create merchant access</Link></div>
               {errorMessage && <div role="alert" className="flex gap-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><p>{errorMessage}</p></div>}
 
               <Button type="submit" disabled={isSubmitting} className={cn("relay-action h-auto w-full rounded-2xl bg-indigo-600 px-5 py-4 text-sm font-extrabold text-white transition-all duration-200 hover:bg-indigo-700 active:scale-[0.97]", isSubmitting && "opacity-80")}>{isSubmitting ? "Checking your access…" : <>Sign in to merchant desk <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
             </form>
-            <p className="mt-6 text-center text-[11px] leading-5 text-slate-400">Your request and handover details stay associated with your merchant account.</p>
+            <p className="mt-6 text-center text-[11px] leading-5 text-slate-400"><Link href="/forgot-password" className="font-bold text-indigo-700 hover:underline">Forgot password?</Link><span className="mx-2 text-slate-300">•</span>Your request and handover details stay associated with your merchant account.</p>
           </div>
         </section>
       </div>

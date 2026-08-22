@@ -35,4 +35,21 @@ describe("configured Supabase browser connection", () => {
     expect([400, 401, 422]).toContain(response.status);
     await expect(response.json()).resolves.toMatchObject({});
   });
+
+  it("resolves the configured demo merchant record", async () => {
+    const projectUrl = process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const merchantId = process.env.VITE_DEMO_MERCHANT_ID;
+
+    expect(merchantId).toMatch(/^[0-9a-f-]{36}$/i);
+
+    const response = await fetch(
+      `${projectUrl}/rest/v1/merchants?id=eq.${merchantId}&select=id,name`,
+      { headers: { apikey: serviceRoleKey!, Authorization: `Bearer ${serviceRoleKey!}` } },
+    );
+
+    expect(response.ok).toBe(true);
+    const merchants = (await response.json()) as Array<{ id: string; name: string }>;
+    expect(merchants).toContainEqual({ id: merchantId, name: "AePS Demo Merchant" });
+  });
 });
