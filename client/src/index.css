@@ -65,6 +65,21 @@
     background-image: repeating-linear-gradient(90deg, transparent 0, transparent 31px, rgb(255 255 255 / 0.065) 31px, rgb(255 255 255 / 0.065) 32px);
     background-size: 100% 62px;
   }
+  .brand-relay { isolation: isolate; }
+  .brand-relay::before, .brand-relay::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    height: 1.05rem;
+    width: 1.05rem;
+    border: 1.5px solid rgb(79 70 229 / 0.52);
+    border-radius: 999px;
+  }
+  .brand-relay::before { left: 0.18rem; top: 0.45rem; }
+  .brand-relay::after { bottom: 0.45rem; right: 0.18rem; border-color: rgb(16 185 129 / 0.52); }
+  .ledger-surface { background-image: linear-gradient(to bottom, transparent 0, transparent 31px, rgb(226 232 240 / 0.38) 31px, transparent 32px); background-size: 100% 32px; }
+  .relay-action { box-shadow: 0 12px 22px rgb(15 23 42 / 0.14); }
+  .relay-action:hover { box-shadow: 0 16px 28px rgb(15 23 42 / 0.18); }
   .reveal { animation: ledger-rise 240ms cubic-bezier(0.23, 1, 0.32, 1) both; }
   .status-beacon { animation: locality-pulse 2400ms cubic-bezier(0.23, 1, 0.32, 1) infinite; }
 }

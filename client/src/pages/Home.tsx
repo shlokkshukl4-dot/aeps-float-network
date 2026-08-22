@@ -236,7 +236,7 @@ alt=""
           <img src={assets.sidebar} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-10 mix-blend-screen" />
           <div className="relative flex items-center justify-between lg:block">
             <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 items-center justify-center rounded-[1.1rem] border border-white/30 bg-white p-2.5 shadow-[0_10px_24px_rgba(15,23,42,0.22)]">
+              <span className="brand-relay relative flex h-14 w-14 items-center justify-center rounded-[1.1rem] border border-white/30 bg-white p-2.5 shadow-[0_10px_24px_rgba(15,23,42,0.22)]">
 <img src={assets.logo} alt="AePS Float Network" className="h-full w-full object-contain" />
               </span>
               <div className="lg:hidden">
@@ -314,11 +314,16 @@ alt=""
                       </div>
                     )}
                     <Button
-onClick={requestFloat}
-                      className="mt-8 h-auto w-full max-w-md rounded-2xl bg-indigo-600 px-5 py-4 text-sm font-extrabold text-white shadow-[0_12px_24px_rgba(15,23,42,0.16)] transition-all duration-200 hover:bg-indigo-700 hover:shadow-[0_16px_30px_rgba(15,23,42,0.2)] active:scale-[0.97]"
+                      onClick={requestFloat}
+                      className="relay-action mt-8 h-auto w-full max-w-md rounded-2xl bg-indigo-600 px-5 py-4 text-sm font-extrabold text-white transition-all duration-200 hover:bg-indigo-700 active:scale-[0.97]"
 >
                       Request {INDIAN_CURRENCY.format(FLOAT_AMOUNT)} Float <ArrowUpRight className="ml-2 h-4 w-4" />
                     </Button>
+                    <div className="ledger-surface mt-8 grid max-w-md grid-cols-3 overflow-hidden rounded-2xl border border-slate-100 bg-white/60">
+                      <div className="border-r border-slate-100 px-3 py-3.5"><p className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Relay radius</p><p className="mt-1 font-display text-sm font-extrabold tabular-nums text-slate-800">1.0 km</p></div>
+                      <div className="border-r border-slate-100 px-3 py-3.5"><p className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Handover</p><p className="mt-1 font-display text-sm font-extrabold tabular-nums text-slate-800">4 digits</p></div>
+                      <div className="px-3 py-3.5"><p className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">Desk state</p><p className="mt-1 font-display text-sm font-extrabold text-indigo-700">Standing by</p></div>
+                    </div>
                   </div>
                 ) : isBusy ? (
                   <div className="reveal relative mt-8 flex flex-1 flex-col items-center justify-center text-center">

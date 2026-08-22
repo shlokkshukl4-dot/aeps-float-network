@@ -75,3 +75,5 @@ The mark is a rounded **relay loop**: two offset circular paths that meet at a s
 - **The relay mark must read as two passing paths around a square cash-note center at small sizes** and should be presented consistently with a confident surrounding field.
 - **Visible app copy is merchant-facing only.** It never names vendors, implementation state, environment values, or demo scaffolding; operational system status uses practical language such as “Ready to listen for nearby shops.”
 - **Ledger and dispatch signals are repeated intentionally.** Thin ticks, lifecycle connectors, radius arcs, and handover markers should guide the eye without becoming decorative noise.
+- **Every primary screen uses at least two dispatch signals.** A locality halo, ledger tick field, lifecycle connector, handover marker, or tabular request row should make the local relay feel operational rather than decorative.
+- **The request surface remains calm but accountable.** Small tabular metadata rows add transaction context without competing with the central float action.
